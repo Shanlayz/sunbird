@@ -710,6 +710,8 @@ enum Action {
    EditTheme(String),
    /// Opens a theme's `@param` settings.
    ThemeSettings(String),
+   ToggleQuickCss,
+   EditQuickCss,
    OpenThemesFolder,
    OpenPluginsFolder,
    /// A native `Select`'s options, picked by index.
@@ -804,6 +806,7 @@ unsafe fn switch_callback(
          },
          Action::TogglePlugin(name) => phoenix_runtime::set_enabled(&name, on),
          Action::ToggleTheme(file) => themes::toggle(file, on),
+         Action::ToggleQuickCss => themes::set_quick_css_enabled(on),
          Action::SetCatalogInstalled(_) => {
             UI_STATE
                .lock()
@@ -965,6 +968,7 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
          Action::DeleteTheme(file) => themes::confirm_delete(file),
          Action::EditTheme(file) => themes::edit(file),
          Action::ThemeSettings(file) => themes::open_settings(file),
+         Action::EditQuickCss => themes::edit_quick_css(),
          Action::OpenThemesFolder => themes::open_folder(),
          Action::OpenPluginsFolder => plugins::open_folder(),
          Action::InstallCatalog(name) => {

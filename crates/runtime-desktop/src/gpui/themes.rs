@@ -56,6 +56,8 @@ use serde_json::Value;
 
 use super::{
    Action,
+   BtnSize,
+   BtnVariant,
    Builder,
    RawDiv,
    plugins::{
@@ -292,6 +294,115 @@ pub(super) fn edit(file: String) {
 pub(super) fn open_folder() {
    let dir = looks::themes_dir();
    std::thread::spawn(move || gpui_theme::open_dir(&dir));
+}
+
+/// Turns quick CSS on or off without forgetting the editor's text.
+pub(super) fn set_quick_css_enabled(on: bool) {
+   std::thread::spawn(move || {
+      let result = mana_theme::set_quick_css_enabled(on).map(|()| {
+         if on {
+            "Custom CSS on".to_owned()
+         } else {
+            "Custom CSS off".to_owned()
+         }
+      });
+      report(result);
+   });
+}
+
+fn save_quick_css(text: &str, done: &str) -> bool {
+   let result = mana_theme::set_quick_css(text).map(|()| done.to_owned());
+   let saved = result.is_ok();
+   report(result);
+   saved
+}
+
+/// Opens the persisted quick CSS in a multiline editor.
+pub(super) fn edit_quick_css() {
+   use crate::modal::{
+      ModalButton,
+      ModalSection,
+      PageModalSpec,
+   };
+
+   let draft = Arc::new(Mutex::new(mana_theme::quick_css()));
+   let initial = draft.lock().unwrap_or_else(PoisonError::into_inner).clone();
+   let page_id = Arc::new(OnceLock::<u64>::new());
+   let changed = Arc::clone(&draft);
+   let id = crate::modal::open_page(PageModalSpec {
+      title:    "Edit QuickCSS".to_owned(),
+      sections: vec![
+         ModalSection::Field {
+            id:          "sunbird-quick-css-editor".to_owned(),
+            label:       "Custom CSS".to_owned(),
+            description: Some("Applied after your active theme. Save to apply it immediately.".to_owned()),
+            initial,
+            keep_text:   false,
+            multiline:   true,
+            on_change:   Arc::new(move |text| {
+               *changed.lock().unwrap_or_else(PoisonError::into_inner) = text;
+            }),
+         },
+         ModalSection::Dialog {
+            subtitle: None,
+            size:     DialogSize::Medium,
+         },
+         ModalSection::Footer(vec![
+            ModalButton {
+               label:    "Cancel".to_owned(),
+               icon:     None,
+               size:     None,
+               danger:   false,
+               primary:  false,
+               on_press: Arc::new({
+                  let page_id = Arc::clone(&page_id);
+                  move || {
+                     if let Some(&id) = page_id.get() {
+                        crate::modal::close_page(id);
+                     }
+                  }
+               }),
+            },
+            ModalButton {
+               label:    "Clear".to_owned(),
+               icon:     None,
+               size:     None,
+               danger:   true,
+               primary:  false,
+               on_press: Arc::new({
+                  let page_id = Arc::clone(&page_id);
+                  move || {
+                     if save_quick_css("", "Quick CSS cleared")
+                        && let Some(&id) = page_id.get()
+                     {
+                        crate::modal::close_page(id);
+                     }
+                  }
+               }),
+            },
+            ModalButton {
+               label:    "Save".to_owned(),
+               icon:     None,
+               size:     None,
+               danger:   false,
+               primary:  true,
+               on_press: Arc::new({
+                  let page_id = Arc::clone(&page_id);
+                  move || {
+                     let text = draft.lock().unwrap_or_else(PoisonError::into_inner).clone();
+                     if save_quick_css(&text, "Quick CSS saved")
+                        && let Some(&id) = page_id.get()
+                     {
+                        crate::modal::close_page(id);
+                     }
+                  }
+               }),
+            },
+         ]),
+      ],
+      frames:   Vec::new(),
+   });
+   let _ = page_id.set(id);
 }
 
 /// The settings dialog on screen.
@@ -829,10 +940,40 @@ const fn node(key: u32, kind: PageKind) -> PageNode {
    }
 }
 
+/// Vencord-style quick actions for custom CSS, kept independently of theme files.
+fn quick_css_card(b: &Builder) -> RawDiv {
+   let mut card = b.card(10.0, 12.0, 10.0, 0.22);
+   card = b.push_div(
+      card,
+      b.switch_row(
+         "sunbird-quick-css-enabled",
+         "Enable Custom CSS",
+         Some("Apply your configured QuickCSS after the active theme."),
+         mana_theme::quick_css_enabled(),
+         Action::ToggleQuickCss,
+      ),
+   );
+   card = b.push_div(card, b.divider());
+   card = b.push_div(
+      card,
+      b.action_row(
+         "sunbird-edit-quick-css",
+         "QuickCSS",
+         "Edit custom CSS without creating a theme file.",
+         "Edit QuickCSS",
+         BtnVariant::Secondary,
+         BtnSize::Medium,
+         Action::EditQuickCss,
+      ),
+   );
+   card
+}
+
 /// The import buttons and the last action's result, then a card per theme.
 pub(super) fn render_tab(b: &Builder, root: RawDiv) -> RawDiv {
    let supported = mana_theme::is_supported();
    let root = b.push_div(root, toolbar(b, supported));
+   let root = b.push_div(root, quick_css_card(b));
    let active = looks::active_file();
    let cards = gpui_theme::list(&looks::themes_dir())
       .into_iter()

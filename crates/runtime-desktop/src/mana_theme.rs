@@ -684,7 +684,7 @@ fn reload_watched(watched: &WatchedTheme) -> Result<(bool, Option<FileStamp>), S
    let (quick_css, picked) = {
       let state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
       (
-         state.config.quick_css.clone(),
+         state.config.quick_css().to_owned(),
          state.config.picked(&watched.file),
       )
    };
@@ -810,10 +810,10 @@ pub fn apply_file(themes_dir: &Path, file: &str) -> Result<bool, String> {
       }
       return Err(format!("theme {file} sets no supported tokens"));
    }
-   let combined = if state.config.quick_css.trim().is_empty() {
+   let combined = if state.config.quick_css().trim().is_empty() {
       parsed
    } else {
-      parsed.merge(&ThemeSpec::parse_css(&state.config.quick_css))
+      parsed.merge(&ThemeSpec::parse_css(state.config.quick_css()))
    };
    let cached = CachedSpec::from_spec(&combined);
    let gen_id = commit_generation(&mut state);
@@ -890,6 +890,15 @@ pub fn restore_persisted() {
 ///
 /// While `themes.json` can't show, it only saves it.
 pub fn set_quick_css(css: &str) -> Result<(), String> {
+   update_quick_css(|config| css.clone_into(&mut config.quick_css))
+}
+
+/// Enables or disables quick CSS without forgetting its text.
+pub fn set_quick_css_enabled(enabled: bool) -> Result<(), String> {
+   update_quick_css(|config| config.quick_css_enabled = enabled)
+}
+
+fn update_quick_css(change: impl Fn(&mut ThemeConfig) + Copy) -> Result<(), String> {
    for _ in 0..3 {
       let (home, mut cfg) = {
          let state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
@@ -898,7 +907,7 @@ pub fn set_quick_css(css: &str) -> Result<(), String> {
          };
          (home, state.config.clone())
       };
-      css.clone_into(&mut cfg.quick_css);
+      change(&mut cfg);
       let themes_dir = home.join("themes");
       let initial_stamp = cfg
          .active
@@ -918,7 +927,7 @@ pub fn set_quick_css(css: &str) -> Result<(), String> {
       {
          continue;
       }
-      css.clone_into(&mut state.config.quick_css);
+      change(&mut state.config);
       let apply_now = if state.ephemeral_active || !saved_shown() {
          None
       } else {
@@ -955,6 +964,16 @@ pub fn quick_css() -> String {
       .config
       .quick_css
       .clone()
+}
+
+/// Whether quick CSS is applied without changing its saved text.
+#[must_use]
+pub fn quick_css_enabled() -> bool {
+   STATE
+      .lock()
+      .unwrap_or_else(PoisonError::into_inner)
+      .config
+      .quick_css_enabled()
 }
 
 /// What `themes.json` keeps picked for `file`'s `@param`s.
@@ -1069,10 +1088,10 @@ fn show_settings() -> Result<(), String> {
       let themes_dir = home.join("themes");
       let (spec, initial_stamp) = read_theme_file_stamped(&themes_dir, file)?;
       let spec = spec.with_picked(cfg.picked(file));
-      let spec = if cfg.quick_css.trim().is_empty() {
+      let spec = if cfg.quick_css().trim().is_empty() {
          spec
       } else {
-         spec.merge(&ThemeSpec::parse_css(&cfg.quick_css))
+         spec.merge(&ThemeSpec::parse_css(cfg.quick_css()))
       };
       let cached = CachedSpec::from_spec(&spec);
       let mut state = STATE.lock().unwrap_or_else(PoisonError::into_inner);
@@ -1081,6 +1100,7 @@ fn show_settings() -> Result<(), String> {
       }
       if state.config.settings.get(file) != cfg.settings.get(file)
          || state.config.quick_css != cfg.quick_css
+         || state.config.quick_css_enabled() != cfg.quick_css_enabled()
       {
          continue;
       }
@@ -2104,11 +2124,13 @@ pub(crate) mod tests {
       poll_watched_once,
       publish_watch,
       quick_css,
+      quick_css_enabled,
       radius_scale,
       reload_active,
       restore_persisted,
       set_css,
       set_quick_css,
+      set_quick_css_enabled,
       set_theme_settings,
       show_saved,
       sync_radius_scale,
@@ -2405,6 +2427,7 @@ pub(crate) mod tests {
             active:    Some("base.theme.css".to_owned()),
             quick_css: String::new(),
             settings:  std::collections::BTreeMap::new(),
+            ..Default::default()
          },
       )
       .expect("save initial config");
@@ -2435,6 +2458,43 @@ pub(crate) mod tests {
    }
 
    #[test]
+   fn quick_css_switch_reapplies_without_losing_text() {
+      let _guard = TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+      reset_for_test();
+      let tmp = std::env::temp_dir().join(format!("sunbird-qcss-toggle-{}", std::process::id()));
+      let themes_dir = tmp.join("themes");
+      let _ = std::fs::remove_dir_all(&tmp);
+      std::fs::create_dir_all(&themes_dir).expect("create temp themes dir");
+      std::fs::write(
+         themes_dir.join("base.theme.css"),
+         ":root { --radius-scale: 1.2; }",
+      )
+      .expect("write base css");
+      save_config(
+         &tmp.join("themes.json"),
+         &ThemeConfig {
+            active:    Some("base.theme.css".to_owned()),
+            ..Default::default()
+         },
+      )
+      .expect("save initial config");
+      load_persisted(&tmp);
+      set_quick_css(":root { --radius-scale: 1.8; }").expect("set quick css");
+      assert_eq!(radius_scale(), Some(1.8));
+
+      set_quick_css_enabled(false).expect("disable quick css");
+      assert!(!quick_css_enabled());
+      assert_eq!(quick_css(), ":root { --radius-scale: 1.8; }");
+      assert_eq!(radius_scale(), Some(1.2));
+      assert!(!load_config(&tmp.join("themes.json")).quick_css_enabled());
+
+      set_quick_css_enabled(true).expect("enable quick css");
+      assert_eq!(radius_scale(), Some(1.8));
+      reset_for_test();
+      let _ = std::fs::remove_dir_all(&tmp);
+   }
+
+   #[test]
    fn hidden_saved_theme_stays_off_and_in_themes_json() {
       let _guard = TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
       reset_for_test();
@@ -2451,6 +2511,7 @@ pub(crate) mod tests {
          active:    Some("base.theme.css".to_owned()),
          quick_css: String::new(),
          settings:  std::collections::BTreeMap::new(),
+         ..Default::default()
       };
       save_config(&tmp.join("themes.json"), &config).expect("save config");
 

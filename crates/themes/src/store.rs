@@ -22,16 +22,33 @@ use crate::{
 };
 
 /// Persisted theme configuration in `<sunbird-home>/themes.json`.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ThemeConfig {
    #[serde(default, skip_serializing_if = "Option::is_none")]
    pub active:    Option<String>,
    #[serde(default, skip_serializing_if = "String::is_empty")]
    pub quick_css: String,
+   #[serde(default = "default_quick_css_enabled")]
+   pub quick_css_enabled: bool,
    /// What was picked for each theme's `@param`s, by file. A theme keeps
    /// its own while another shows.
    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
    pub settings:  BTreeMap<String, Picked>,
+}
+
+const fn default_quick_css_enabled() -> bool {
+   true
+}
+
+impl Default for ThemeConfig {
+   fn default() -> Self {
+      Self {
+         active:    None,
+         quick_css: String::new(),
+         quick_css_enabled: true,
+         settings:  BTreeMap::new(),
+      }
+   }
 }
 
 impl ThemeConfig {
@@ -39,6 +56,21 @@ impl ThemeConfig {
    #[must_use]
    pub fn picked(&self, file: &str) -> Picked {
       self.settings.get(file).cloned().unwrap_or_default()
+   }
+
+   /// The quick CSS to apply, empty while the user has disabled it.
+   #[must_use]
+   pub fn quick_css(&self) -> &str {
+      if self.quick_css_enabled {
+         &self.quick_css
+      } else {
+         ""
+      }
+   }
+
+   #[must_use]
+   pub const fn quick_css_enabled(&self) -> bool {
+      self.quick_css_enabled
    }
 }
 
@@ -184,8 +216,8 @@ pub fn load_active_spec(themes_dir: &Path, config: &ThemeConfig) -> Option<Theme
          let spec = ThemeSpec::parse_file(file, &raw).ok()?;
          Some(spec.with_picked(config.picked(file)))
       });
-   let quick = (!config.quick_css.trim().is_empty())
-      .then(|| ThemeSpec::parse_css(&config.quick_css));
+   let quick = (!config.quick_css().trim().is_empty())
+      .then(|| ThemeSpec::parse_css(config.quick_css()));
    let combined = match (base, quick) {
       (Some(base), Some(quick)) => base.merge(&quick),
       (Some(base), None) => base,
@@ -431,6 +463,7 @@ mod tests {
          active:    Some("dracula.theme.css".to_owned()),
          quick_css: "--accent-color: #bd93f9;".to_owned(),
          settings:  BTreeMap::new(),
+         ..Default::default()
       };
       save_config(&cfg_path, &cfg).expect("save");
       let loaded = load_config(&cfg_path);
@@ -455,6 +488,29 @@ mod tests {
    }
 
    #[test]
+   fn quick_css_switch_keeps_text_and_defaults_on_for_old_configs() {
+      let dir = temp_dir("quick-css-toggle");
+      let themes_dir = dir.join("themes");
+      fs::create_dir_all(&themes_dir).expect("mkdir themes");
+      let cfg_path = dir.join("themes.json");
+      let cfg = ThemeConfig {
+         quick_css:          ":root { --accent-color: #bd93f9; }".to_owned(),
+         quick_css_enabled: false,
+         ..Default::default()
+      };
+      save_config(&cfg_path, &cfg).expect("save");
+      let loaded = load_config(&cfg_path);
+      assert!(!loaded.quick_css_enabled());
+      assert_eq!(loaded.quick_css, ":root { --accent-color: #bd93f9; }");
+      assert!(load_active_spec(&themes_dir, &loaded).is_none());
+
+      let legacy = serde_json::from_str::<ThemeConfig>(r#"{ "active": "ink.theme.css" }"#)
+         .expect("old config parses");
+      assert!(legacy.quick_css_enabled());
+      let _ = fs::remove_dir_all(&dir);
+   }
+
+   #[test]
    fn gives_the_active_theme_its_saved_settings() {
       let dir = temp_dir("settings");
       let themes_dir = dir.join("themes");
@@ -472,6 +528,7 @@ mod tests {
             "ink.theme.css".to_owned(),
             Picked::from([("bg".to_owned(), serde_json::json!("#101010"))]),
          )]),
+         ..Default::default()
       };
       save_config(&cfg_path, &cfg).expect("save");
       let saved = fs::read_to_string(&cfg_path).expect("read");
