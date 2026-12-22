@@ -35,7 +35,8 @@ use sunbird_sdk::{
 
 #[derive(Clone, Copy, sunbird_sdk::Tag)]
 enum Hook {
-   Tooltip,
+   Online,
+   Members,
 }
 
 const ONLINE: u32 = 0xFF23A55A;
@@ -89,7 +90,8 @@ struct State {
    /// Whether a fetch is running, so tooltips opening meanwhile start none.
    fetching:   bool,
    separator:  Option<char>,
-   tooltip:    Option<Decorator>,
+   online:     Option<Decorator>,
+   members:    Option<Decorator>,
 }
 
 thread_local! {
@@ -98,7 +100,8 @@ thread_local! {
       fetched_at: 0,
       fetching:   false,
       separator:  None,
-      tooltip:    None,
+      online:     None,
+      members:    None,
    });
 }
 
@@ -118,47 +121,50 @@ fn grouped(n: u64, separator: char) -> String {
    out
 }
 
-fn tooltip_row(guild: u64) -> Option<Rendered> {
-   let (counts, separator) = STATE.with_borrow(|state| {
-      (
-         state.counts.get(&guild).cloned(),
-         state.separator.unwrap_or(','),
-      )
-   });
-   let counts = counts?;
-   let members = counts.members?;
-   let icon = |svg: &str, color: u32| {
-      Piece {
-         text:  String::new(),
-         color: None,
-         icons: vec![Glyph {
-            art:   GlyphArt::Svg(svg.to_owned()),
-            color: Some(color),
-            uri:   None,
-         }],
-      }
-   };
-   let number = |n: u64, color: u32| {
-      Piece {
-         text:  grouped(n, separator),
+fn icon(svg: &str, color: u32) -> Piece {
+   Piece {
+      text:  String::new(),
+      color: None,
+      icons: vec![Glyph {
+         art:   GlyphArt::Svg(svg.to_owned()),
          color: Some(color),
-         icons: Vec::new(),
-      }
-   };
-   let mut pieces = Vec::new();
-   if let Some(online) = counts.online {
-      pieces.push(icon(DOT, ONLINE));
-      pieces.push(number(online, ONLINE));
-      // A wider gap between the two counts than within each.
-      pieces.push(Piece {
-         text:  "  ".to_owned(),
-         color: None,
-         icons: Vec::new(),
-      });
+         uri:   None,
+      }],
    }
-   pieces.push(icon(RING, OFFLINE));
-   pieces.push(number(members, OFFLINE));
-   Some(Rendered { pieces, tint: None })
+}
+
+fn number(n: u64, color: u32, separator: char) -> Piece {
+   Piece {
+      text:  grouped(n, separator),
+      color: Some(color),
+      icons: Vec::new(),
+   }
+}
+
+fn online_row(guild: u64) -> Option<Rendered> {
+   let (online, separator) = STATE.with_borrow(|state| {
+      Some((
+         state.counts.get(&guild)?.online,
+         state.separator.unwrap_or(','),
+      ))
+   })?;
+   Some(Rendered {
+      pieces: vec![icon(DOT, ONLINE), number(online?, ONLINE, separator)],
+      tint:   None,
+   })
+}
+
+fn members_row(guild: u64) -> Option<Rendered> {
+   let (members, separator) = STATE.with_borrow(|state| {
+      Some((
+         state.counts.get(&guild)?.members,
+         state.separator.unwrap_or(','),
+      ))
+   })?;
+   Some(Rendered {
+      pieces: vec![icon(RING, OFFLINE), number(members?, OFFLINE, separator)],
+      tint:   None,
+   })
 }
 
 /// The account's language, for the thousands separator.
@@ -221,7 +227,7 @@ async fn fetch() -> Result<(), String> {
    STATE.with_borrow_mut(|state| {
       state.counts = counts;
       state.fetched_at = now();
-      if let Some(tooltip) = &state.tooltip {
+      for tooltip in [&state.online, &state.members].into_iter().flatten() {
          tooltip.invalidate(None);
       }
    });
@@ -233,28 +239,35 @@ struct MemberCount;
 #[sunbird_sdk::plugin(
    platform: "desktop",
    grants: [discord_read, gateway],
-   description: "Shows how many members a server has, and how many are online, in its tooltip in the server list",
-   version: "1.1.0",
-   author: "acasamit",
+   description: "Shows online and total member counts on separate rows in server tooltips",
+   version: "1.2.0",
+   author: "acasamit, Shanlayz",
    tags: Hook,
 )]
 impl Plugin for MemberCount {
    async fn init() -> Result<(), String> {
-      let decorator = decorate(Hook::Tooltip.into(), Decoration::ServerTooltip.name(), 0)?;
-      STATE.with_borrow_mut(|state| state.tooltip = Some(decorator));
+      let online = decorate(Hook::Online.into(), Decoration::ServerTooltip.name(), 0)?;
+      let members = decorate(Hook::Members.into(), Decoration::ServerTooltip.name(), 1)?;
+      STATE.with_borrow_mut(|state| {
+         state.online = Some(online);
+         state.members = Some(members);
+      });
       Ok(())
    }
 
-   fn render(_tag: Hook, id: u64) -> Option<Rendered> {
+   fn render(tag: Hook, id: u64) -> Option<Rendered> {
       let stale = STATE.with_borrow_mut(|state| {
          let stale = !state.fetching && now().saturating_sub(state.fetched_at) > FRESH_MS;
          state.fetching |= stale;
          stale
       });
       if stale {
-         defer(Hook::Tooltip.into(), id);
+         defer(tag.into(), id);
       }
-      tooltip_row(id)
+      match tag {
+         Hook::Online => online_row(id),
+         Hook::Members => members_row(id),
+      }
    }
 
    async fn deferred(_tag: Hook, _id: u64) {
