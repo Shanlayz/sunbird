@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">
+  <title id="title">Modern stacked member-count preview</title>
+  <desc id="desc">An illustrative server tooltip showing 48,402 online on one row and 158,927 members on the next row.</desc>
+  <rect width="960" height="540" fill="#0f1117"/>
+  <rect x="80" y="64" width="800" height="352" rx="28" fill="#191b24" stroke="#303544" stroke-width="2"/>
+  <circle cx="144" cy="130" r="25" fill="#5865f2"/>
+  <path d="M132 130a12 12 0 1 0 24 0a12 12 0 1 0-24 0Zm-7 15c-10 0-16 5-16 12v3h32v-3c0-7-6-12-16-12Z" fill="#ffffff" opacity=".92"/>
+  <text x="190" y="139" fill="#e3e5e8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="28" font-weight="700">Sunbird</text>
+  <text x="128" y="190" fill="#80848e" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="16" font-weight="600" letter-spacing="2">SERVER MEMBERS</text>
+  <rect x="112" y="210" width="736" height="1" fill="#303544"/>
+  <circle cx="146" cy="258" r="10" fill="#23a55a"/>
+  <text x="176" y="268" fill="#23a55a" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="28" font-weight="700">48,402</text>
+  <text x="304" y="268" fill="#80848e" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="25" font-weight="500">online</text>
+  <g transform="translate(132 304)" fill="#5865f2">
+    <path d="M16 12a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm16-2a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM16 16c-8 0-12 4-12 10v2h24v-2c0-6-4-10-12-10Zm16-2c-3.6 2.4-6 6.4-6 10v4h18v-2c0-6-4-10-12-10Z"/>
+  </g>
+  <text x="176" y="334" fill="#e3e5e8" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="28" font-weight="700">158,927</text>
+  <text x="336" y="334" fill="#80848e" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="25" font-weight="500">members</text>
+  <rect x="650" y="104" width="166" height="42" rx="21" fill="#5865f2" opacity=".16"/>
+  <text x="674" y="132" fill="#9aa4ff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="18" font-weight="700">STACKED</text>
+  <text x="112" y="462" fill="#666d7d" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="16">Illustrative preview · fictional counts · no account data</text>
+</svg>

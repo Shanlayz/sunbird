@@ -25,6 +25,14 @@ You can also download `member-count.wasm` from the release and install it throug
 - Counts still refresh using the original plugin's five-minute cache and paginated guild requests.
 - No theme or CSS changes are needed.
 
+## Preview
+
+![Modern stacked member-count preview](../../docs/member-count-modern.svg)
+
+![Member-count overflow fix comparison](../../docs/member-count-overflow-fix.svg)
+
+Both graphics are illustrations using fictional counts, not account screenshots.
+
 ## Verification
 
 Sunbird's plugin harness passes all four member-count scenarios:
