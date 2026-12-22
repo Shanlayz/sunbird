@@ -41,8 +41,10 @@ enum Hook {
 
 const ONLINE: u32 = 0xFF23A55A;
 const OFFLINE: u32 = 0xFF80848E;
+const TEXT: u32 = 0xFFE3E5E8;
+const ACCENT: u32 = 0xFF5865F2;
 const DOT: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></svg>"#;
-const RING: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14zm0 2.6a4.4 4.4 0 1 1 0 8.8a4.4 4.4 0 1 1 0-8.8z"/></svg>"#;
+const USERS: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-1a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM8 14c-4 0-6 2-6 5v1h12v-1c0-3-2-5-6-5Zm8-1c-1.8 1.2-3 3.2-3 5v2h9v-1c0-3-2-5-6-5Z"/></svg>"#;
 
 const NBSP: char = '\u{a0}';
 
@@ -141,6 +143,14 @@ fn number(n: u64, color: u32, separator: char) -> Piece {
    }
 }
 
+fn label(text: &str) -> Piece {
+   Piece {
+      text:  text.to_owned(),
+      color: Some(OFFLINE),
+      icons: Vec::new(),
+   }
+}
+
 fn online_row(guild: u64) -> Option<Rendered> {
    let (online, separator) = STATE.with_borrow(|state| {
       Some((
@@ -149,7 +159,11 @@ fn online_row(guild: u64) -> Option<Rendered> {
       ))
    })?;
    Some(Rendered {
-      pieces: vec![icon(DOT, ONLINE), number(online?, ONLINE, separator)],
+      pieces: vec![
+         icon(DOT, ONLINE),
+         number(online?, ONLINE, separator),
+         label(" online"),
+      ],
       tint:   None,
    })
 }
@@ -162,7 +176,11 @@ fn members_row(guild: u64) -> Option<Rendered> {
       ))
    })?;
    Some(Rendered {
-      pieces: vec![icon(RING, OFFLINE), number(members?, OFFLINE, separator)],
+      pieces: vec![
+         icon(USERS, ACCENT),
+         number(members?, TEXT, separator),
+         label(" members"),
+      ],
       tint:   None,
    })
 }
@@ -239,8 +257,8 @@ struct MemberCount;
 #[sunbird_sdk::plugin(
    platform: "desktop",
    grants: [discord_read, gateway],
-   description: "Shows online and total member counts on separate rows in server tooltips",
-   version: "1.2.0",
+   description: "Shows online and total member counts on separate modern-styled rows in server tooltips",
+   version: "1.3.0",
    author: "acasamit, Shanlayz",
    tags: Hook,
 )]

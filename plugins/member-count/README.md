@@ -9,7 +9,7 @@ A variant of Sunbird's **Member Count** plugin that places the online count and 
 3. Paste:
 
    ```text
-   https://raw.githubusercontent.com/Shanlayz/sunbird/member-count-stacked-v1.2.0/plugins/member-count/dist/member-count.wasm
+   https://raw.githubusercontent.com/Shanlayz/sunbird/member-count-stacked-v1.3.0/plugins/member-count/dist/member-count.wasm
    ```
 
 4. Enable **Member Count** and reopen a server tooltip.
@@ -18,8 +18,9 @@ You can also download `member-count.wasm` from the release and install it throug
 
 ## Behavior
 
-- Online count appears on the first row.
-- Total member count appears on the second row.
+- Online count appears on the first row with a green indicator.
+- Total member count appears on the second row with a proper members icon.
+- Labels use muted text while counts retain their accent and foreground colors, producing rows such as `48,402 online` and `158,927 members`.
 - Number grouping still follows the account language.
 - Counts still refresh using the original plugin's five-minute cache and paginated guild requests.
 - No theme or CSS changes are needed.
