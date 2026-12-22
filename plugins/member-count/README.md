@@ -25,6 +25,10 @@ You can also download `member-count.wasm` from the release and install it throug
 - Counts still refresh using the original plugin's five-minute cache and paginated guild requests.
 - No theme or CSS changes are needed.
 
+## Preview
+
+![Member Count stacked preview](../../docs/member-count-stacked.png)
+
 ## Verification
 
 Sunbird's plugin harness passes all four member-count scenarios:
