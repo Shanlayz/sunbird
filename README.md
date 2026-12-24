@@ -5,13 +5,26 @@
   <img src=".github/assets/sunbird-light.svg" width="88" alt="">
 </picture>
 
-# Sunbird
+# Sunbird · Shanlayz
 
-A client modification and plugin platform for Discord Phoenix.
+Desktop plugins and a QuickCSS test build for Discord Phoenix.
 
-[sunbird.tools](https://sunbird.tools/) · [Discord](https://discord.gg/HuJbSbZctZ) · [Plugin API](crates/runtime/phoenix.d.ts) · [License](LICENSE)
+[Releases](https://github.com/Shanlayz/sunbird/releases) · [QuickCSS guide](docs/quickcss.md) · [Upstream Sunbird](https://github.com/sunbird-tools/sunbird) · [Plugin API](crates/runtime/phoenix.d.ts)
 
 </div>
+
+## Projects by Shanlayz
+
+This is a community fork. For a standard Sunbird installation, start at [sunbird.tools](https://sunbird.tools/). The two builds published here have separate source branches and installation steps.
+
+| Project | What to install | Source |
+| :--- | :--- | :--- |
+| **[Member Count (Stacked)](https://github.com/Shanlayz/sunbird/releases/tag/member-count-stacked-v1.3.0)** | A WebAssembly plugin that puts online and total counts on separate rows in a server tooltip. | [Plugin branch](https://github.com/Shanlayz/sunbird/tree/feature/member-count-stacked/plugins/member-count) |
+| **[QuickCSS editor](docs/quickcss.md)** | A Windows x86-64 test build with an editor in **Settings → Sunbird → Themes**. | [Editor branch](https://github.com/Shanlayz/sunbird/tree/feature/quick-css-editor) |
+
+**Standalone plugins:** [MonoFit](https://github.com/Shanlayz/monofit-sunbird) adjusts layouts for monospace fonts. [VC Narrator](https://github.com/Shanlayz/vc-narrator-sunbird) announces voice activity. [No Member Accessories](https://github.com/Shanlayz/no-member-accessories-sunbird) filters cosmetics in member updates.
+
+## Upstream Sunbird guide
 
 Sunbird is a client modification for Discord Phoenix, Discord's native Rust client. If you know Vencord or BetterDiscord, it is the same idea for Phoenix: plugins, quality-of-life changes, custom UI, and themes, managed from settings inside the client. Bundled plugins are Rust compiled to WebAssembly, and you can also install JavaScript plugins, both sandboxed behind a typed plugin API.
 
