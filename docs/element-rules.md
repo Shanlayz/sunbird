@@ -20,6 +20,8 @@ A mistake costs what it costs in CSS: the declaration, rule or at-rule is left o
 
 ## Quick CSS
 
+See the [Windows setup guide and tested CSS examples](https://github.com/Shanlayz/sunbird/blob/main/docs/quickcss.md) for avatar decorations and DM nameplates.
+
 The Themes tab includes **Enable Custom CSS** and **Edit QuickCSS**. The editor saves your CSS in `themes.json` and applies it after the active theme. Turning Custom CSS off stops applying it without deleting the saved text, so it can be turned back on later.
 
 ## Finding IDs

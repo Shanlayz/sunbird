@@ -13,6 +13,11 @@ A client modification and plugin platform for Discord Phoenix.
 
 </div>
 
+> [!NOTE]
+> **QuickCSS editor · Windows x86-64 test build**
+>
+> This branch adds **Edit QuickCSS** to Sunbird’s Themes page. [Download the build](https://github.com/Shanlayz/sunbird/releases/tag/quick-css-editor-v0.1.0) or read the [setup guide and tested examples](https://github.com/Shanlayz/sunbird/blob/main/docs/quickcss.md). The installation instructions below describe upstream Sunbird.
+
 Sunbird is a client modification for Discord Phoenix, Discord's native Rust client. If you know Vencord or BetterDiscord, it is the same idea for Phoenix: plugins, quality-of-life changes, custom UI, and themes, managed from settings inside the client. Bundled plugins are Rust compiled to WebAssembly, and you can also install JavaScript plugins, both sandboxed behind a typed plugin API.
 
 Sunbird runs on Android, iOS, Windows, Linux, and macOS. No root or Xposed is needed, and on desktop the mod never patches Discord's files, so a Discord update does not undo it.
