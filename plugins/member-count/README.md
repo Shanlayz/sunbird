@@ -1,10 +1,12 @@
 # Member Count (Stacked)
 
-A variant of Sunbird's **Member Count** plugin that places the online count and total member count on **separate rows** in server tooltips. This prevents long six-digit counts from overflowing the tooltip border.
+See the online count and total membership on two separate lines in each server tooltip. The stacked layout gives larger numbers more room, especially with monospace fonts.
+
+[Download v1.3.0](https://github.com/Shanlayz/sunbird/releases/tag/member-count-stacked-v1.3.0) · [Preview](#preview) · [More Sunbird projects](https://github.com/Shanlayz/sunbird#projects-by-shanlayz)
 
 ## Install
 
-1. Disable the bundled **Member Count** plugin first. Running both versions would show duplicate counts.
+1. Disable the bundled **Member Count** plugin first. Both versions use the `member-count` identifier.
 2. Open **Settings → Sunbird → Plugins → + URL**.
 3. Paste:
 
@@ -12,14 +14,14 @@ A variant of Sunbird's **Member Count** plugin that places the online count and 
    https://raw.githubusercontent.com/Shanlayz/sunbird/member-count-stacked-v1.3.0/plugins/member-count/dist/member-count.wasm
    ```
 
-4. Enable **Member Count** and reopen a server tooltip.
+4. Enable **Member Count**, check that the version is **1.3.0**, then hover over a server icon.
 
 You can also download `member-count.wasm` from the release and install it through **+ File**.
 
 ## Behavior
 
 - Online count appears on the first row with a green indicator.
-- Total member count appears on the second row with a proper members icon.
+- The second row shows the total next to a group icon.
 - Labels use muted text while counts retain their accent and foreground colors, producing rows such as `48,402 online` and `158,927 members`.
 - Number grouping still follows the account language.
 - Counts still refresh using the original plugin's five-minute cache and paginated guild requests.
@@ -27,7 +29,7 @@ You can also download `member-count.wasm` from the release and install it throug
 
 ## Preview
 
-![Member Count stacked preview](../../docs/member-count-stacked.png)
+![Server tooltip showing online and total counts on separate rows](https://raw.githubusercontent.com/Shanlayz/sunbird/7759c24fe174a8b08471675e5e2734d8452f23f2/docs/member-count-stacked.png)
 
 ## Verification
 
